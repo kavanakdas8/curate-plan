@@ -35,21 +35,24 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
-
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    remember_me: bool = False
 
 
-
-def set_refresh_cookie(response: Response, token: str):
+def set_refresh_cookie(
+    response: Response,
+    token: str,
+    remember_me: bool = False,
+):
     response.set_cookie(
         key=REFRESH_COOKIE_NAME,
         value=token,
         httponly=True,
         secure=COOKIE_SECURE,
         samesite=COOKIE_SAMESITE,
-        max_age=REFRESH_COOKIE_MAX_AGE,
+        max_age=REFRESH_COOKIE_MAX_AGE if remember_me else None,
         path="/api/auth",
     )
 
@@ -110,16 +113,20 @@ async def login(data: LoginRequest, response: Response):
     user = serialize_user(user_document)
 
     access_token = create_access_token(user["id"])
-    refresh_token = create_refresh_token(user["id"])
+    refresh_token = create_refresh_token(
+    user["id"],
+    remember_me=data.remember_me,
+)
 
     await create_session(user["id"], refresh_token)
-    set_refresh_cookie(response, refresh_token)
+    set_refresh_cookie(response, refresh_token, data.remember_me)
 
     return {
         "user": user,
         "access_token": access_token,
         "token_type": "bearer",
     }
+
 
 
 @router.post("/refresh")
@@ -174,7 +181,12 @@ async def refresh(request: Request, response: Response):
             detail="User not found",
         )
 
-    new_refresh_token = create_refresh_token(user_id)
+    remember_me = payload.get("remember_me", False)
+
+    new_refresh_token = create_refresh_token(
+        user_id,
+        remember_me=remember_me,
+    )
 
     rotated = await rotate_session(refresh_token, new_refresh_token)
 
@@ -186,14 +198,19 @@ async def refresh(request: Request, response: Response):
         )
 
     new_access_token = create_access_token(user_id)
-    set_refresh_cookie(response, new_refresh_token)
+
+    set_refresh_cookie(
+        response,
+        new_refresh_token,
+        remember_me,
+    )
 
     return {
         "access_token": new_access_token,
         "token_type": "bearer",
     }
 
-
+ 
 @router.post("/logout")
 async def logout(request: Request, response: Response):
     refresh_token = request.cookies.get(REFRESH_COOKIE_NAME)

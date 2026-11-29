@@ -46,12 +46,13 @@ def create_access_token(user_id: str) -> str:
     )
 
 
-def create_refresh_token(user_id: str) -> str:
+def create_refresh_token(user_id: str, remember_me: bool = False) -> str:
     now = datetime.now(timezone.utc)
 
     payload = {
         "sub": user_id,
         "type": "refresh",
+        "remember_me": remember_me,
         "iat": now,
         "exp": now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
         "jti": secrets.token_urlsafe(32),

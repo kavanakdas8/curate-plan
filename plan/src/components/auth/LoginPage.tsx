@@ -52,7 +52,7 @@ export function LoginPage({
     setIsSubmitting(true);
 
     try {
-      await login(trimmedEmail, password);
+      await login(trimmedEmail, password, rememberMe);
 
       console.log("LOGIN SUCCESS");
       console.log("onAuthSuccess callback:", onAuthSuccess);

@@ -86,11 +86,13 @@ export async function registerRequest(
 
 export async function loginRequest(
     email: string,
-    password: string
+    password: string,
+    rememberMe: boolean
 ): Promise<AuthResponse> {
     const result = await authPost<AuthResponse>("login", {
         email: email.trim().toLowerCase(),
         password,
+        remember_me: rememberMe,
     });
 
     setAccessToken(result.access_token);
