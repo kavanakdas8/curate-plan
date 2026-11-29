@@ -45,16 +45,16 @@ def create_access_token(user_id: str) -> str:
         algorithm=JWT_ALGORITHM,
     )
 
-
 def create_refresh_token(user_id: str, remember_me: bool = False) -> str:
     now = datetime.now(timezone.utc)
+    token_days = 30 if remember_me else 1
 
     payload = {
         "sub": user_id,
         "type": "refresh",
         "remember_me": remember_me,
         "iat": now,
-        "exp": now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
+        "exp": now + timedelta(days=token_days),
         "jti": secrets.token_urlsafe(32),
     }
 
@@ -63,7 +63,6 @@ def create_refresh_token(user_id: str, remember_me: bool = False) -> str:
         JWT_SECRET_KEY,
         algorithm=JWT_ALGORITHM,
     )
-
 
 def decode_token(token: str) -> dict:
     return jwt.decode(

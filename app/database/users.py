@@ -72,18 +72,22 @@ async def get_user_by_id(user_id: str):
     })
 
 
-async def create_session(user_id: str, refresh_token: str):
+async def create_session(
+    user_id: str,
+    refresh_token: str,
+    remember_me: bool = False,
+):
     now = datetime.now(timezone.utc)
+    session_days = 30 if remember_me else 1
 
     session = {
         "user_id": ObjectId(user_id),
         "token_hash": hash_token(refresh_token),
         "created_at": now,
-        "expires_at": now + timedelta(days=30),
+        "expires_at": now + timedelta(days=session_days),
     }
 
     await get_sessions_collection().insert_one(session)
-
 
 async def get_session_by_token(refresh_token: str):
     return await get_sessions_collection().find_one({
@@ -92,8 +96,13 @@ async def get_session_by_token(refresh_token: str):
     })
 
 
-async def rotate_session(old_token: str, new_token: str) -> bool:
+async def rotate_session(
+    old_token: str,
+    new_token: str,
+    remember_me: bool = False,
+) -> bool:
     now = datetime.now(timezone.utc)
+    session_days = 30 if remember_me else 1
 
     result = await get_sessions_collection().update_one(
         {
@@ -103,14 +112,12 @@ async def rotate_session(old_token: str, new_token: str) -> bool:
         {
             "$set": {
                 "token_hash": hash_token(new_token),
-                "created_at": now,
-                "expires_at": now + timedelta(days=30),
+                "expires_at": now + timedelta(days=session_days),
             }
         },
     )
 
     return result.modified_count == 1
-
 
 async def delete_session(refresh_token: str):
     await get_sessions_collection().delete_one({

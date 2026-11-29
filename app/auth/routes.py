@@ -84,7 +84,7 @@ async def register(data: RegisterRequest, response: Response):
     access_token = create_access_token(user["id"])
     refresh_token = create_refresh_token(user["id"])
 
-    await create_session(user["id"], refresh_token)
+    await create_session(user["id"], refresh_token, remember_me=False)
     set_refresh_cookie(response, refresh_token)
 
     return {
@@ -118,7 +118,11 @@ async def login(data: LoginRequest, response: Response):
     remember_me=data.remember_me,
 )
 
-    await create_session(user["id"], refresh_token)
+    await create_session(
+    user["id"],
+    refresh_token,
+    remember_me=data.remember_me,
+)
     set_refresh_cookie(response, refresh_token, data.remember_me)
 
     return {
@@ -188,7 +192,11 @@ async def refresh(request: Request, response: Response):
         remember_me=remember_me,
     )
 
-    rotated = await rotate_session(refresh_token, new_refresh_token)
+    rotated = await rotate_session(
+    refresh_token,
+    new_refresh_token,
+    remember_me=remember_me,
+)
 
     if not rotated:
         clear_refresh_cookie(response)
