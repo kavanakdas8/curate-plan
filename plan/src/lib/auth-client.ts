@@ -179,7 +179,8 @@ export async function getCurrentUser(): Promise<AuthUser> {
         throw new Error(await readError(response));
     }
 
-    return response.json() as Promise<AuthUser>;
+    const data = await response.json();
+    return data.user;
 }
 
 export async function logoutRequest(): Promise<void> {

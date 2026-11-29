@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { StudyPlan, SavedPlan, ActiveTimer, Task, StudySession, UserSettings, AppViewMode, OnboardingSelection } from "@/types/study";
 import { AppSidebar } from "@/components/AppSidebar";
 import { TopBar } from "@/components/TopBar";
@@ -51,6 +52,7 @@ import {
 
 export default function Home() {
   const router = useRouter();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const [mounted, setMounted] = useState(false);
 
   const handleAuthSuccess = () => {
@@ -140,6 +142,7 @@ export default function Home() {
             sessionStorage.removeItem("curateplan_pending_draft_v1");
           }
         }
+
 
         let localPlans: SavedPlan[] = [];
         const storedPlans = localStorage.getItem(STORAGE_KEY_PLANS);
@@ -299,6 +302,19 @@ export default function Home() {
     return () => { cancelled = true; };
   }, []);
 
+  // Restore the dashboard when an authenticated user opens a new tab.
+  useEffect(() => {
+    if (!mounted || isAuthLoading) return;
+
+    if (user && viewMode === "landing") {
+      setViewMode("dashboard");
+      setActiveNavTab("dashboard");
+
+      try {
+        sessionStorage.setItem(STORAGE_KEY_VIEW_MODE, "dashboard");
+      } catch { }
+    }
+  }, [mounted, isAuthLoading, user, viewMode]);
   // Sync saved plans to localStorage so guest / offline plans persist
   useEffect(() => {
     if (!mounted) return;
